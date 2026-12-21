@@ -8,6 +8,9 @@ window.Casa = (function () {
   var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/contents/';
   var RAW = (local ? '/raw/' : 'https://raw.githubusercontent.com/') + REPO + '/' + RAMA + '/';
 
+  // Sin esto, GitHub firma cada guardado con el correo real de la cuenta y queda público.
+  var AUTOR = { name: 'Panel', email: '191132452+Carlitros0101@users.noreply.github.com' };
+
   function aBase64(bytes) {
     var s = '';
     for (var i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
@@ -54,13 +57,13 @@ window.Casa = (function () {
     return r.json();
   }
   function subir(token, nombre, bytes, sha) {
-    var c = { message: 'Actualizar datos', branch: RAMA, content: aBase64(bytes) };
+    var c = { message: 'Actualizar datos', branch: RAMA, content: aBase64(bytes), author: AUTOR, committer: AUTOR };
     if (sha) c.sha = sha;
     return pedir(token, 'PUT', nombre, c);
   }
   async function borrar(token, nombre) {
     var a = await pedir(token, 'GET', nombre);
-    return pedir(token, 'DELETE', nombre, { message: 'Borrar archivo', branch: RAMA, sha: a.sha });
+    return pedir(token, 'DELETE', nombre, { message: 'Borrar archivo', branch: RAMA, sha: a.sha, author: AUTOR, committer: AUTOR });
   }
   async function crudo(nombre) {
     var r = await fetch(RAW + nombre);
