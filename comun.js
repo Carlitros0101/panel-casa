@@ -4,7 +4,7 @@
 window.Casa = (function () {
   'use strict';
   // Al publicar una versión nueva: subir este número, version.json y los ?v= de los HTML.
-  var VERSION = 9;
+  var VERSION = 10;
   var REPO = 'Carlitros0101/panel-casa', RAMA = 'datos', LISTA = 'lista.bin';
   var local = location.hostname === 'localhost';
   var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/';

@@ -229,6 +229,7 @@
     navigator.clipboard.writeText(t).then(function () { estado(ok); }, function () { prompt('Copia esta dirección:', t); });
   }
   $('copiarPortal1').onclick = $('copiarPortal2').onclick = function () { copiar(base() + '#k=' + llave, 'Dirección copiada'); };
+  $('copiarTactil').onclick = function () { copiar(base() + 'tactil.html#k=' + llave, 'Enlace copiado'); };
   $('copiarCelular').onclick = function () { copiar(base() + 'lista.html#k=' + llave, 'Enlace copiado'); };
   $('portalListo').onclick = function () { localStorage.setItem('casa_portal_listo', '1'); pintar(); };
   $('salir').onclick = function () {
