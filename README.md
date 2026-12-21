@@ -1,20 +1,16 @@
 # Panel de la casa
 
-Pantalla con reloj, clima, pendientes y cumpleaños, pensada para un Meta Portal.
+Pantalla para un Meta Portal con reloj, clima, feriados de Chile, pendientes, cumpleaños y fotos.
 
-## Cambiar los pendientes
+- `index.html`: el panel.
+- `lista.html`: página para el celular, donde se agregan pendientes, cumpleaños y fotos.
+- `comun.js`: cifrado y acceso a GitHub.
+- `datos.json`: datos públicos de ejemplo. Se usan solo si el panel se abre sin llave.
 
-Edita `datos.json`. Cada texto va entre comillas y separado por comas, sin coma después del último:
+## Privacidad
 
-```json
-{
-  "pendientes": ["Comprar pan", "Regar las plantas"],
-  "cumpleanos": ["14/03 Nombre"]
-}
-```
+La lista y las fotos se guardan en la rama `datos`, cifradas con AES-256-GCM. La llave se crea en el celular y no se sube: va en la dirección después de `#`. Quien tenga esa dirección puede ver el contenido. Lo que se borra queda cifrado en el historial.
 
-Se muestran los primeros cuatro pendientes. Los cambios tardan unos minutos en verse.
+El celular necesita un permiso de GitHub limitado a este repositorio, con *Contents: Read and write*.
 
-Este repositorio es público: no escribas direcciones, teléfonos, claves ni avisos de viaje.
-
-Clima: [Open-Meteo](https://open-meteo.com/).
+Clima: [Open-Meteo](https://open-meteo.com/). Feriados: [Nager.Date](https://date.nager.at/).
