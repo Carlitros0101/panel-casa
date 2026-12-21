@@ -4,7 +4,7 @@
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var MAX_FOTOS = 60;
   var token = localStorage.getItem('casa_token'), llave = localStorage.getItem('casa_llave');
-  var doc = { tareas: [], cumple: [], fotos: [] }, cola = Promise.resolve(), enCola = 0, vistas = {};
+  var doc = { tareas: [], cumple: [], fotos: [] }, cola = Promise.resolve(), enCola = 0, vistas = {}, subiendo = false;
 
   function id() {
     return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -106,17 +106,42 @@
   $('archivo').onchange = async function () {
     var fs = Array.from(this.files); this.value = '';
     if (doc.fotos.length + fs.length > MAX_FOTOS) { estado('El máximo es de ' + MAX_FOTOS + ' fotos.', true); return; }
-    var listas = [], error = null;
+    var error = null; subiendo = true;
     for (var i = 0; i < fs.length; i++) {
       estado('Subiendo foto ' + (i + 1) + ' de ' + fs.length + '…');
       try {
         var b = await achicar(fs[i]), n = id();
         await (cola = cola.then(function () { return Casa.guardarFoto(llave, token, n, b); }));
-        vistas[n] = Promise.resolve(URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); listas.push(n);
+        vistas[n] = Promise.resolve(URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); 
+        // Se anota cada foto apenas sube, para que no se pierda si se cierra la página.
+        await cambiar(function (n, d) { if (d.fotos.indexOf(n) < 0) d.fotos.push(n); }.bind(null, n));
       } catch (e) { error = e; cola = Promise.resolve(); }
     }
-    if (listas.length) await cambiar(function (d) { listas.forEach(function (n) { if (d.fotos.indexOf(n) < 0) d.fotos.push(n); }); });
+    subiendo = false;
     if (error) estado(explicar(error), true);
+    buscarSueltas();
+  };
+  window.addEventListener('beforeunload', function (e) { if (subiendo || enCola) e.preventDefault(); });
+
+  // Fotos que subieron pero no quedaron anotadas en la lista.
+  var sueltas = [];
+  async function buscarSueltas() {
+    if (subiendo || enCola) return;
+    try {
+      var ids = await Casa.idsSubidos(token);
+      sueltas = ids.filter(function (f) { return doc.fotos.indexOf(f) < 0; });
+      $('sueltas').hidden = !sueltas.length;
+      $('recuperar').textContent = sueltas.length === 1 ? 'Agregar la foto pendiente' : 'Agregar las ' + sueltas.length + ' fotos pendientes';
+    } catch (e) { /* se vuelve a revisar al abrir la página */ }
+  }
+  $('recuperar').onclick = async function () {
+    $('sueltas').hidden = true; estado('Revisando fotos…');
+    var buenas = [], ids = sueltas.slice(0, Math.max(0, MAX_FOTOS - doc.fotos.length));
+    for (var i = 0; i < ids.length; i++) {
+      try { await Casa.leerFoto(llave, ids[i]); buenas.push(ids[i]); } catch (e) { /* de otra llave o dañada */ }
+    }
+    if (!buenas.length) { estado('No se pudieron abrir esas fotos con tu llave.', true); return; }
+    await cambiar(function (d) { buenas.forEach(function (f) { if (d.fotos.indexOf(f) < 0) d.fotos.push(f); }); });
   };
 
   $('fTarea').onsubmit = function (e) {
@@ -170,7 +195,7 @@
 
   async function refrescar() {
     if (!token || !llave || enCola) return;
-    try { var r = await Casa.leerLista(llave, token); if (!enCola) { doc = r.doc; pintar(); if ($('estado').className === 'mal' || $('estado').textContent === 'Cargando…') estado(''); } } catch (e) { estado(explicar(e), true); }
+    try { var r = await Casa.leerLista(llave, token); if (!enCola) { doc = r.doc; pintar(); if ($('estado').className === 'mal' || $('estado').textContent === 'Cargando…') estado(''); buscarSueltas(); } } catch (e) { estado(explicar(e), true); }
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refrescar(); });
 

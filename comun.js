@@ -99,12 +99,17 @@ window.Casa = (function () {
   }
   async function guardarFoto(k, token, id, bytes) { return subir(token, rutaFoto(id), await cifrar(k, rutaFoto(id), bytes)); }
 
+  async function idsSubidos(token) {
+    try {
+      return (await pedir(token, 'GET', 'fotos')).map(function (a) { return a.name.replace(/\.bin$/, ''); });
+    } catch (e) { if (e.estado === 404) return []; throw e; }
+  }
   async function existeLista(token) {
     try { return (await pedir(token, 'GET', LISTA)).sha; } catch (e) { if (e.estado === 404) return null; throw e; }
   }
   return {
     nuevaLlave: nuevaLlave, llaveValida: llaveValida, llaveDeDireccion: llaveDeDireccion,
-    leerLista: leerLista, guardarLista: guardarLista, existeLista: existeLista,
+    leerLista: leerLista, guardarLista: guardarLista, existeLista: existeLista, idsSubidos: idsSubidos,
     leerFoto: leerFoto, guardarFoto: guardarFoto,
     borrarFoto: function (token, id) { return borrar(token, rutaFoto(id)); }
   };

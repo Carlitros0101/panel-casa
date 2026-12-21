@@ -94,6 +94,7 @@ summary{cursor:pointer;padding:12px 0;font-size:19px;font-weight:600}
       <p class="suave">Se achican, se les quita la ubicación y se cifran antes de salir del celular.</p>
       <label class="boton si" for="archivo">Agregar fotos</label>
       <input id="archivo" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0">
+      <div id="sueltas" hidden style="margin-top:16px"><p>Hay fotos que subieron, pero todavía no salen en el panel.</p><button id="recuperar" type="button"></button></div>
       <div id="fotos"></div>
     </section>
     <details>
@@ -107,7 +108,7 @@ summary{cursor:pointer;padding:12px 0;font-size:19px;font-weight:600}
   </div>
 </main>
 <div id="estado" role="status" hidden></div>
-<script src="comun.js?v=2"></script>
-<script src="lista.js"></script>
+<script src="comun.js?v=3"></script>
+<script src="lista.js?v=3"></script>
 </body>
 </html>
