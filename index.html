@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel de la casa</title>
+<style>
+/* Compatible con WebView antiguos: sin gap en flex, clamp ni inset. */
+:root{--fondo:#07080c;--texto:#f3efe8;--suave:#a3a4b0;--linea:#262833;--coral:#ff6f59;--menta:#6fe3c4;--ambar:#ffc66b}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--fondo);color:var(--texto);font-family:Roboto,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#panel{height:100vh;padding:5vh 4vw;display:grid;grid-template-columns:57fr 43fr;grid-column-gap:4vw;transition:transform 2s,opacity 2s}
+#panel.noche{opacity:.65}
+.izq{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+#saludo{font-size:3.4vh;color:var(--suave)}
+#hora{font-size:18.5vw;line-height:1;font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#ffe9e4;text-shadow:0 0 .03em #fff,0 0 .1em var(--coral),0 0 .3em rgba(255,111,89,.6);margin-left:-.04em;white-space:nowrap}
+#fecha{font-size:5vh;font-weight:300;margin-top:1vh}
+#fecha::first-letter{text-transform:uppercase}
+#refran{font-size:3.4vh;line-height:1.4;color:var(--suave);max-width:32em}
+.der{display:flex;flex-direction:column;min-width:0;min-height:0}
+section+section{border-top:1px solid var(--linea);margin-top:3vh;padding-top:3vh}
+h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
+.ahora{display:flex;align-items:center}
+.ahora svg{width:12vh;height:12vh;color:var(--ambar);margin-right:2vw;flex:none}
+#temp{font-size:11vh;font-weight:200;line-height:1;margin-right:1.6vw}
+#cielo{font-size:3.3vh;line-height:1.35}
+#cielo small{display:block;font-size:2.7vh;color:var(--suave)}
+#dias{display:grid;grid-template-columns:repeat(4,1fr);margin-top:2.4vh}
+#dias div{font-size:2.8vh}
+#dias span{display:block;color:var(--suave)}
+#dias svg{width:5vh;height:5vh;color:var(--menta);margin:.6vh 0;display:block}
+#dias i{font-style:normal;color:var(--suave)}
+#estado{font-size:2.3vh;color:var(--suave);margin-top:1.2vh}
+.tareas{flex:1;min-height:0;overflow:hidden}
+#lista{list-style:none;padding:0}
+#lista li{display:flex;align-items:center;min-height:6.4vh;font-size:3.5vh}
+#lista li::before{content:"";flex:none;width:1.4vh;height:1.4vh;background:var(--menta);border-radius:50%;margin-right:1.3vw}
+#avisoDatos{font-size:2.3vh;color:var(--ambar)}
+#cumple{font-size:3.4vh}
+@media(max-width:700px){
+ html,body{overflow:auto}
+ #panel{display:block;height:auto;padding:24px 20px 72px}
+ #hora{font-size:31vw;margin:8px 0}
+ #refran{margin:24px 0}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+</head>
+<body>
+<main id="panel">
+  <div class="izq">
+    <p id="saludo"></p>
+    <div><div id="hora"></div><p id="fecha"></p></div>
+    <p id="refran"></p>
+  </div>
+  <div class="der">
+    <section>
+      <h2 id="ciudad"></h2>
+      <div class="ahora"><span id="icono"></span><div id="temp">–</div><p id="cielo">Cargando el clima</p></div>
+      <div id="dias"></div>
+      <p id="estado"></p>
+    </section>
+    <section class="tareas"><h2 id="tituloTareas">Pendientes</h2><ul id="lista"></ul><p id="avisoDatos"></p></section>
+    <section id="secCumple"><h2>Próximo cumpleaños</h2><p id="cumple"></p></section>
+  </div>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var CLAVE='panel_casa_v2';
+var cfg={lugar:{nombre:'Calera de Tango',lat:-33.62,lon:-70.80},ejemplo:false,tareas:[],cumple:[]};
+
+var REFRANES=['Al mal tiempo, buena cara.','Más vale tarde que nunca.','Poco a poco se va lejos.','Quien siembra, cosecha.','A quien madruga, Dios lo ayuda.','No hay mal que por bien no venga.','El que la sigue, la consigue.','Hoy por ti, mañana por mí.','Donde comen dos, comen tres.','Querer es poder.','Más vale maña que fuerza.','Cada día trae su afán.','La práctica hace al maestro.','Obras son amores, y no buenas razones.'];
+
+var T='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+var NUBE='<path d="M14 33a8 8 0 0 1 0-16 11 11 0 0 1 21-1 8.5 8.5 0 0 1 0 17z"/>';
+var IC={
+ sol:T+'<circle cx="24" cy="24" r="9"/><path d="M24 4v5M24 39v5M4 24h5M39 24h5M10 10l3.5 3.5M34.5 34.5L38 38M38 10l-3.5 3.5M13.5 34.5L10 38"/></svg>',
+ luna:T+'<path d="M38 28A16 16 0 1 1 20 9a13 13 0 0 0 18 19z"/></svg>',
+ nube:T+NUBE+'</svg>',
+ lluvia:T+NUBE+'<path d="M16 38l-2 5M25 38l-2 5M34 38l-2 5"/></svg>',
+ nieve:T+NUBE+'<path d="M15 40v.1M24 42v.1M33 40v.1"/></svg>',
+ rayo:T+NUBE+'<path d="M25 30l-5 7h7l-4 7"/></svg>',
+ niebla:T+'<path d="M8 16h32M12 24h28M8 32h26"/></svg>'};
+function cielo(c){
+ if(c===0)return['Despejado','sol'];if(c<=2)return['Parcialmente nublado','nube'];if(c===3)return['Nublado','nube'];
+ if(c<=48)return['Niebla','niebla'];if(c<=57)return['Llovizna','lluvia'];if(c<=67)return['Lluvia','lluvia'];
+ if(c<=77)return['Nieve','nieve'];if(c<=82)return['Chubascos','lluvia'];if(c<=86)return['Nieve','nieve'];return['Tormenta','rayo'];
+}
+
+var zona=null;
+function reloj(){
+ var a=new Date(),o={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},f={weekday:'long',day:'numeric',month:'long'};
+ if(zona){o.timeZone=zona;f.timeZone=zona}
+ var h=a.toLocaleTimeString('es-CL',o),n=parseInt(h,10);
+ $('hora').textContent=h;$('fecha').textContent=a.toLocaleDateString('es-CL',f);
+ $('saludo').textContent=n>=6&&n<12?'Buenos días':n>=12&&n<20?'Buenas tardes':'Buenas noches';
+ $('panel').className=(n>=22||n<7)?'noche':'';
+ var dia=Math.floor((a-new Date(a.getFullYear(),0,0))/864e5);
+ $('refran').textContent=REFRANES[dia%REFRANES.length];
+ // Desplaza todo unos píxeles cada minuto para cuidar la pantalla.
+ var m=a.getMinutes();$('panel').style.transform='translate('+(m%5-2)*3+'px,'+(Math.floor(m/5)%5-2)*3+'px)';
+}
+
+function pintarClima(d,cuando,viejo){
+ zona=d.timezone||zona;var c=cielo(d.current.weather_code),i=c[1];
+ if(i==='sol'&&!d.current.is_day)i='luna';
+ $('icono').innerHTML=IC[i];$('temp').textContent=Math.round(d.current.temperature_2m)+'°';
+ $('cielo').textContent=c[0];var s=document.createElement('small');
+ s.textContent='Sensación de '+Math.round(d.current.apparent_temperature)+'°';$('cielo').appendChild(s);
+ $('dias').textContent='';
+ for(var k=0;k<4&&k<d.daily.time.length;k++){
+  var q=document.createElement('div'),e=document.createElement('span');
+  e.textContent=k===0?'Hoy':new Date(d.daily.time[k]+'T12:00').toLocaleDateString('es-CL',{weekday:'short'});
+  q.innerHTML=IC[cielo(d.daily.weather_code[k])[1]];q.insertBefore(e,q.firstChild);
+  q.appendChild(document.createTextNode(Math.round(d.daily.temperature_2m_max[k])+'° '));
+  var mn=document.createElement('i');mn.textContent=Math.round(d.daily.temperature_2m_min[k])+'°';q.appendChild(mn);$('dias').appendChild(q);
+ }
+ $('estado').textContent=(viejo?'Sin conexión. Datos de las ':'Actualizado a las ')+new Date(cuando).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' · Open-Meteo';
+ reloj();
+}
+function clima(){
+ var l=cfg.lugar,id=l.lat+','+l.lon;$('ciudad').textContent=l.nombre;
+ fetch('https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+'&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4')
+ .then(function(r){if(!r.ok)throw 0;return r.json()})
+ .then(function(d){if(id!==cfg.lugar.lat+','+cfg.lugar.lon)return;pintarClima(d,Date.now(),false);try{localStorage.setItem(CLAVE+'_clima',JSON.stringify({id:id,d:d,t:Date.now()}))}catch(e){}})
+ .catch(function(){
+  try{var v=JSON.parse(localStorage.getItem(CLAVE+'_clima'));if(v&&v.id===id){pintarClima(v.d,v.t,true);return}}catch(e){}
+  $('cielo').textContent='No se pudo cargar el clima. Se reintenta en 15 minutos.';
+ });
+}
+
+function listas(){
+ $('tituloTareas').textContent=cfg.ejemplo?'Pendientes (de ejemplo)':'Pendientes';
+ var u=$('lista');u.textContent='';
+ cfg.tareas.slice(0,4).forEach(function(t){var li=document.createElement('li');li.textContent=t;u.appendChild(li)});
+ if(!cfg.tareas.length)u.textContent='Nada pendiente.';
+ var h=new Date();h.setHours(0,0,0,0);var p=null;
+ cfg.cumple.forEach(function(c){
+  var f=new Date(h.getFullYear(),c.m-1,c.d);if(f<h)f=new Date(h.getFullYear()+1,c.m-1,c.d);
+  var n=Math.round((f-h)/864e5);if(!p||n<p.n)p={n:n,c:c,f:f};
+ });
+ $('secCumple').style.display=p?'':'none';
+ if(p)$('cumple').textContent=p.c.t+', '+(p.n===0?'¡es hoy!':p.n===1?'mañana':'en '+p.n+' días ('+p.f.toLocaleDateString('es-CL',{day:'numeric',month:'long'})+')');
+}
+
+function aplicar(j){
+ if(!j||!Array.isArray(j.pendientes))throw 0;
+ cfg.ejemplo=j.ejemplo===true;
+ cfg.tareas=j.pendientes.map(String);
+ cfg.cumple=(Array.isArray(j.cumpleanos)?j.cumpleanos:[]).map(function(s){
+  var m=String(s).match(/^(\d{1,2})\/(\d{1,2})\s+(.+)$/);
+  return m&&+m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12?{d:+m[1],m:+m[2],t:m[3]}:null;
+ }).filter(Boolean);
+ listas();
+}
+function datos(){
+ fetch('datos.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})
+ .then(function(j){aplicar(j);$('avisoDatos').textContent='';try{localStorage.setItem(CLAVE,JSON.stringify(j))}catch(e){}})
+ .catch(function(){$('avisoDatos').textContent='No se pudo leer datos.json. Se muestra lo último guardado.'});
+}
+// Recarga la página cada 6 horas para recibir mejoras, solo si hay conexión.
+function renovar(){fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})}
+
+try{var v=JSON.parse(localStorage.getItem(CLAVE));if(v)aplicar(v)}catch(e){}
+reloj();clima();datos();
+setInterval(reloj,1000);setInterval(clima,9e5);setInterval(datos,3e5);setInterval(renovar,216e5);
+})();
+</script>
+</body>
+</html>
