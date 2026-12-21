@@ -3,6 +3,8 @@
 // va en la dirección después de "#", que el navegador no envía a ningún servidor.
 window.Casa = (function () {
   'use strict';
+  // Al publicar una versión nueva: subir este número, version.json y los ?v= de los HTML.
+  var VERSION = 7;
   var REPO = 'Carlitros0101/panel-casa', RAMA = 'datos', LISTA = 'lista.bin';
   var local = location.hostname === 'localhost';
   var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/';
@@ -73,7 +75,11 @@ window.Casa = (function () {
 
   function ordenar(d) {
     d = d || {};
-    return { tareas: Array.isArray(d.tareas) ? d.tareas : [], cumple: Array.isArray(d.cumple) ? d.cumple : [], fotos: Array.isArray(d.fotos) ? d.fotos : [] };
+    // Conserva los campos que esta versión no conozca.
+    var r = Object.assign({}, d);
+    ['tareas', 'cumple', 'fotos', 'repetidas'].forEach(function (c) { if (!Array.isArray(r[c])) r[c] = []; });
+    if (!r.recado || typeof r.recado.t !== 'string') r.recado = null;
+    return r;
   }
   // GitHub puede alterar los binarios pequeños al leerlos con "contents" (los toma por texto y
   // cambia su codificación). Por eso la lista se guarda como texto base64. Las primeras
@@ -122,7 +128,33 @@ window.Casa = (function () {
   async function existeLista(token) {
     try { return (await pedir(token, 'GET', LISTA)).sha; } catch (e) { if (e.estado === 404) return null; throw e; }
   }
+  // Fecha local como AAAA-MM-DD.
+  function hoy() {
+    var f = new Date();
+    return f.getFullYear() + '-' + ('0' + (f.getMonth() + 1)).slice(-2) + '-' + ('0' + f.getDate()).slice(-2);
+  }
+  // Pendientes repetidos que tocan hoy.
+  function tocanHoy(doc) {
+    var d = new Date().getDay();
+    return doc.repetidas.filter(function (r) { return Array.isArray(r.dias) && r.dias.indexOf(d) >= 0; });
+  }
+  function recadoVigente(doc) { return doc.recado && (!doc.recado.hasta || doc.recado.hasta > Date.now()) ? doc.recado : null; }
+
+  // Si hay una versión publicada más nueva, vuelve a cargar la página sin usar la copia guardada.
+  async function revisarVersion(puede) {
+    try {
+      var r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      var v = (await r.json()).v;
+      if (typeof v !== 'number' || v <= VERSION || (puede && !puede())) return;
+      var a = JSON.parse(localStorage.getItem('casa_version') || '{}');
+      if (a.v === v && Date.now() - a.t < 6e5) return; // ya se intentó hace poco
+      localStorage.setItem('casa_version', JSON.stringify({ v: v, t: Date.now() }));
+      location.replace(location.pathname + '?v=' + v + location.hash);
+    } catch (e) { /* se vuelve a revisar más tarde */ }
+  }
   return {
+    hoy: hoy, tocanHoy: tocanHoy, recadoVigente: recadoVigente, revisarVersion: revisarVersion,
     nuevaLlave: nuevaLlave, llaveValida: llaveValida, llaveDeDireccion: llaveDeDireccion,
     leerLista: leerLista, guardarLista: guardarLista, existeLista: existeLista, idsSubidos: idsSubidos,
     leerFoto: leerFoto, guardarFoto: guardarFoto,

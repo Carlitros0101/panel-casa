@@ -2,9 +2,10 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], ORDEN = [1, 2, 3, 4, 5, 6, 0];
   var MAX_FOTOS = 60;
   var token = localStorage.getItem('casa_token'), llave = localStorage.getItem('casa_llave');
-  var doc = { tareas: [], cumple: [], fotos: [] }, cola = Promise.resolve(), enCola = 0, vistas = {}, subiendo = false;
+  var doc = { tareas: [], cumple: [], fotos: [], repetidas: [], recado: null }, cola = Promise.resolve(), enCola = 0, vistas = {}, subiendo = false;
 
   function id() {
     return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -51,7 +52,14 @@
     return b;
   }
   function pintar() {
-    var u = $('tareas'); u.textContent = '';
+    var u = $('tareas'), dia = Casa.hoy(), delDia = Casa.tocanHoy(doc); u.textContent = '';
+    delDia.forEach(function (t) {
+      var li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input'), s = document.createElement('small');
+      var hecha = t.hecha === dia;
+      li.className = hecha ? 'hecha' : ''; c.type = 'checkbox'; c.checked = hecha;
+      c.onchange = function () { var v = c.checked ? dia : null; cambiar(function (d) { d.repetidas.forEach(function (x) { if (x.id === t.id) x.hecha = v; }); }); };
+      l.appendChild(c); l.appendChild(document.createTextNode(t.t)); s.textContent = 'Se repite'; li.appendChild(l); li.appendChild(s); u.appendChild(li);
+    });
     doc.tareas.forEach(function (t) {
       var li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input');
       li.className = t.h ? 'hecha' : ''; c.type = 'checkbox'; c.checked = !!t.h;
@@ -60,8 +68,24 @@
       var q = boton('Quitar', t.t, function () { cambiar(function (d) { d.tareas = d.tareas.filter(function (x) { return x.id !== t.id; }); }); });
       q.className = 'quitar'; li.appendChild(q); u.appendChild(li);
     });
-    $('sinTareas').hidden = doc.tareas.length > 0;
+    $('sinTareas').hidden = doc.tareas.length + delDia.length > 0;
     $('limpiar').hidden = !doc.tareas.some(function (t) { return t.h; });
+
+    var rec = Casa.recadoVigente(doc);
+    $('hayRecado').hidden = !rec;
+    if (rec) {
+      $('recadoActual').textContent = rec.t;
+      $('recadoHasta').textContent = rec.hasta ? 'Se quita solo: ' + new Date(rec.hasta - 1000).toLocaleString('es-CL', { weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : 'Queda hasta que lo quites.';
+    }
+
+    u = $('repetidas'); u.textContent = '';
+    doc.repetidas.forEach(function (t) {
+      var li = document.createElement('li'), s = document.createElement('span'), m = document.createElement('small');
+      s.textContent = t.t; m.textContent = t.dias.length === 7 ? 'Todos los días' : ORDEN.filter(function (n) { return t.dias.indexOf(n) >= 0; }).map(function (n) { return DIAS[n]; }).join(', ');
+      s.appendChild(m); li.appendChild(s);
+      var q = boton('Quitar', t.t, function () { cambiar(function (d) { d.repetidas = d.repetidas.filter(function (x) { return x.id !== t.id; }); }); });
+      q.className = 'quitar'; li.appendChild(q); u.appendChild(li);
+    });
 
     u = $('cumples'); u.textContent = '';
     doc.cumple.slice().sort(function (a, b) { return a.m - b.m || a.d - b.d; }).forEach(function (p) {
@@ -153,6 +177,27 @@
     var ids = doc.tareas.filter(function (t) { return t.h; }).map(function (t) { return t.id; });
     cambiar(function (d) { d.tareas = d.tareas.filter(function (t) { return ids.indexOf(t.id) < 0; }); });
   };
+  $('fRecado').onsubmit = function (e) {
+    e.preventDefault(); var t = $('recado').value.trim(), v = $('duracion').value, hasta = null; if (!t) return;
+    if (v === 'hoy') { var m = new Date(); m.setHours(24, 0, 0, 0); hasta = m.getTime(); } else if (v !== 'siempre') hasta = Date.now() + v * 36e5;
+    $('recado').value = '';
+    cambiar(function (d) { d.recado = { t: t, hasta: hasta }; });
+  };
+  $('quitarRecado').onclick = function () { cambiar(function (d) { d.recado = null; }); };
+  ORDEN.forEach(function (n) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = DIAS[n].charAt(0).toUpperCase() + DIAS[n].charAt(1);
+    b.setAttribute('aria-label', DIAS[n]); b.setAttribute('aria-pressed', 'false'); b.dataset.dia = n;
+    b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+    $('dias').appendChild(b);
+  });
+  $('fRepetida').onsubmit = function (e) {
+    e.preventDefault(); var t = $('repetida').value.trim(), bs = Array.from($('dias').children), n = id();
+    var ds = bs.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return +b.dataset.dia; });
+    if (!t) return;
+    if (!ds.length) { estado('Elige al menos un día.', true); return; }
+    $('repetida').value = ''; bs.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    cambiar(function (d) { if (!d.repetidas.some(function (x) { return x.id === n; })) d.repetidas.push({ id: n, t: t, dias: ds }); });
+  };
   $('fCumple').onsubmit = function (e) {
     e.preventDefault(); var t = $('cNombre').value.trim(), d = +$('cDia').value, m = +$('cMes').value; if (!t) return;
     if (d > new Date(2024, m, 0).getDate()) { estado('Esa fecha no existe.', true); return; }
@@ -183,7 +228,7 @@
       } else {
         var sha = await Casa.existeLista(t);
         if (sha && !confirm('Ya existe una lista y este celular no tiene su llave. Para usarla, cancela y abre el enlace del otro celular. ¿Prefieres reemplazarla por una vacía?')) { estado(''); return; }
-        var k = Casa.nuevaLlave(), nuevo = { tareas: [], cumple: [], fotos: [] };
+        var k = Casa.nuevaLlave(), nuevo = { tareas: [], cumple: [], fotos: [], repetidas: [], recado: null };
         // La llave se guarda antes de subir, para no perderla si se corta la conexión.
         localStorage.setItem('casa_llave', k);
         try { await Casa.guardarLista(k, t, nuevo, sha); } catch (x) { localStorage.removeItem('casa_llave'); throw x; }
@@ -197,7 +242,13 @@
     if (!token || !llave || enCola) return;
     try { var r = await Casa.leerLista(llave, token); if (!enCola) { doc = r.doc; pintar(); if ($('estado').className === 'mal' || $('estado').textContent === 'Cargando…') estado(''); buscarSueltas(); } } catch (e) { estado(explicar(e), true); }
   }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refrescar(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refrescar(); version(); } });
+  // No recarga si hay algo a medio escribir o guardar.
+  function version() {
+    Casa.revisarVersion(function () {
+      return !subiendo && !enCola && !['token', 'recado', 'tarea', 'repetida', 'cNombre'].some(function (c) { return $(c).value; });
+    });
+  }
 
   var k = Casa.llaveDeDireccion();
   if (k) {
@@ -205,4 +256,5 @@
     if (!llave || llave === k || confirm('Este celular ya tiene otra lista. ¿Cambiar a la del enlace?')) localStorage.setItem('casa_llave', llave = k);
   }
   if (token && llave) { $('app').hidden = false; pintar(); estado('Cargando…'); refrescar(); } else $('inicio').hidden = false;
+  version();
 })();

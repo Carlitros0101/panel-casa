@@ -35,6 +35,10 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 #extra{font-size:2.7vh;margin-top:1.2vh}
 #estado{font-size:2vh;color:var(--suave);margin-top:.4vh}
 #feriado{font-size:3.4vh;color:var(--menta);margin-top:1.4vh}
+#alertas p{font-size:3.1vh;line-height:1.4;color:var(--ambar);margin-top:.8vh}
+#recado{font-size:5.4vh;line-height:1.25;color:var(--texto);border-left:.7vh solid var(--coral);padding-left:1.6vw;overflow-wrap:anywhere}
+#recado.largo{font-size:4vh}
+#recadoFoto{position:absolute;right:4vw;bottom:4vh;max-width:50vw;font-size:4vh;line-height:1.25;text-align:right;overflow-wrap:anywhere;text-shadow:0 0 .2em #000,0 0 .6em rgba(0,0,0,.9)}
 #foto{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;background:var(--fondo);opacity:0;transition:opacity 1.5s;pointer-events:none}
 #foto.ver{opacity:1}
 #foto.noche #laFoto{filter:brightness(.7)}
@@ -60,8 +64,8 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 <main id="panel">
   <div class="izq">
     <p id="saludo"></p>
-    <div><div id="hora"></div><p id="fecha"></p><p id="feriado"></p></div>
-    <p id="refran"></p>
+    <div><div id="hora"></div><p id="fecha"></p><p id="feriado"></p><div id="alertas"></div></div>
+    <div><p id="refran"></p><p id="recado" hidden></p></div>
   </div>
   <div class="der">
     <section>
@@ -74,8 +78,8 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
     <section id="secCumple"><h2 id="tituloCumple"></h2><div id="cumple"></div></section>
   </div>
 </main>
-<div id="foto" aria-hidden="true"><img id="fondoFoto" alt=""><img id="laFoto" alt=""><div id="horaFoto"></div></div>
-<script src="comun.js?v=4"></script>
+<div id="foto" aria-hidden="true"><img id="fondoFoto" alt=""><img id="laFoto" alt=""><div id="horaFoto"></div><div id="recadoFoto"></div></div>
+<script src="comun.js?v=7"></script>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
@@ -114,6 +118,18 @@ function reloj(){
  var m=a.getMinutes();$('panel').style.transform='translate('+(m%5-2)*3+'px,'+(Math.floor(m/5)%5-2)*3+'px)';
 }
 
+// Avisos de hoy hasta las 18:00; después, los de mañana. Máximo dos, primero lo más importante.
+function alertas(y,hora){
+ var i=hora<18?0:1,c=i?'Mañana':'Hoy',r=[],ll=y.precipitation_probability_max[i]||0,v=Math.round(y.wind_gusts_10m_max[i]||0),
+  mx=Math.round(y.temperature_2m_max[i]),mn=Math.round(y.temperature_2m_min[i]),uv=Math.round(y.uv_index_max[i]||0),cod=y.weather_code[i];
+ if(cod>=95)r.push(c+' hay riesgo de tormenta eléctrica');
+ else if(ll>=50)r.push(c+' puede llover ('+ll+'%): lleva paraguas');
+ if(v>=60)r.push(c+' habrá viento fuerte, hasta '+v+' km/h');
+ if(mn<=2&&(i||hora<9))r.push(c+' puede haber helada: mínima de '+mn+'°');
+ if(mx>=32)r.push(c+' hará mucho calor: '+mx+'°');
+ if(uv>=11)r.push(c+' el UV será extremo: usa bloqueador');
+ return r.slice(0,2);
+}
 function pintarClima(d,cuando,viejo){
  zona=d.timezone||zona;var c=cielo(d.current.weather_code),i=c[1];
  if(i==='sol'&&!d.current.is_day)i='luna';
@@ -130,16 +146,18 @@ function pintarClima(d,cuando,viejo){
  }
  var y=d.daily,hm=function(x){return x.slice(11,16)},uv=Math.round(y.uv_index_max[0]);
  $('extra').textContent='Lluvia '+(y.precipitation_probability_max[0]||0)+'% · UV '+uv+' '+(uv<3?'bajo':uv<6?'moderado':uv<8?'alto':uv<11?'muy alto':'extremo')+' · Sol '+hm(y.sunrise[0])+' a '+hm(y.sunset[0]);
+ $('alertas').textContent='';
+ if(Date.now()-cuando<432e5)alertas(y,new Date().getHours()).forEach(function(t){var e=document.createElement('p');e.textContent=t;$('alertas').appendChild(e)});
  $('estado').textContent=(viejo?'Sin conexión. Datos de las ':'Actualizado a las ')+new Date(cuando).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' · Open-Meteo';
  reloj();
 }
 function clima(){
  var l=cfg.lugar,id=l.lat+','+l.lon;$('ciudad').textContent=l.nombre;
- fetch('https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+'&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=4')
+ fetch('https://api.open-meteo.com/v1/forecast?latitude='+l.lat+'&longitude='+l.lon+'&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,wind_gusts_10m_max,sunrise,sunset&timezone=auto&forecast_days=4')
  .then(function(r){if(!r.ok)throw 0;return r.json()})
- .then(function(d){if(id!==cfg.lugar.lat+','+cfg.lugar.lon)return;pintarClima(d,Date.now(),false);try{localStorage.setItem(CLAVE+'_clima3',JSON.stringify({id:id,d:d,t:Date.now()}))}catch(e){}})
+ .then(function(d){if(id!==cfg.lugar.lat+','+cfg.lugar.lon)return;pintarClima(d,Date.now(),false);try{localStorage.setItem(CLAVE+'_clima4',JSON.stringify({id:id,d:d,t:Date.now()}))}catch(e){}})
  .catch(function(){
-  try{var v=JSON.parse(localStorage.getItem(CLAVE+'_clima3'));if(v&&v.id===id){pintarClima(v.d,v.t,true);return}}catch(e){}
+  try{var v=JSON.parse(localStorage.getItem(CLAVE+'_clima4'));if(v&&v.id===id){pintarClima(v.d,v.t,true);return}}catch(e){}
   $('cielo').textContent='No se pudo cargar el clima. Se reintenta en 15 minutos.';
  });
 }
@@ -174,10 +192,12 @@ function aplicar(j){
  }).filter(Boolean);
  listas();
 }
-var llave=Casa.llaveDeDireccion(),fotos=[];
+var llave=Casa.llaveDeDireccion(),fotos=[],privado=null;
 function recordar(j){try{localStorage.setItem(CLAVE+(llave?'_privado':''),JSON.stringify(j))}catch(e){}}
 function aplicarPrivado(d){
- cfg.ejemplo=false;cfg.tareas=d.tareas.filter(function(t){return!t.h}).map(function(t){return String(t.t)});
+ var dia=Casa.hoy(),rec=Casa.recadoVigente(d);
+ privado=d;cfg.ejemplo=false;cfg.tareas=Casa.tocanHoy(d).filter(function(r){return r.hecha!==dia}).map(function(r){return String(r.t)}).concat(d.tareas.filter(function(t){return!t.h}).map(function(t){return String(t.t)}));
+ $('refran').hidden=!!rec;$('recado').hidden=!rec;$('recado').textContent=$('recadoFoto').textContent=rec?rec.t:'';$('recado').className=rec&&rec.t.length>60?'largo':'';
  cfg.cumple=d.cumple;fotos=d.fotos;listas();
 }
 function datos(){
@@ -223,9 +243,12 @@ function feriados(){
 // Recarga la página cada 6 horas para recibir mejoras, solo si hay conexión.
 function renovar(){fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})}
 
-try{var v=JSON.parse(localStorage.getItem(CLAVE+(llave?'_privado':'')));if(v)(llave?aplicarPrivado:aplicar)(v)}catch(e){}
+try{var v=JSON.parse(localStorage.getItem(CLAVE+(llave?'_privado':'')));if(v){if(llave){if(!v.repetidas)v.repetidas=[];aplicarPrivado(v)}else aplicar(v)}}catch(e){}
 reloj();clima();datos();feriados();
 setInterval(reloj,1000);setInterval(clima,9e5);setInterval(datos,9e4);setInterval(feriados,432e5);setInterval(pasarFoto,6e4);setInterval(renovar,216e5);
+// Repasa cada minuto lo que depende de la hora: recados que vencen y pendientes del día.
+setInterval(function(){if(privado)aplicarPrivado(privado)},6e4);
+Casa.revisarVersion();setInterval(Casa.revisarVersion.bind(null,null),6e5);
 })();
 </script>
 </body>
