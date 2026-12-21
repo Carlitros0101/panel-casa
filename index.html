@@ -20,7 +20,7 @@ html,body{height:100%;background:var(--fondo);color:var(--texto);font-family:Rob
 #fecha::first-letter{text-transform:uppercase}
 #refran{font-size:3.4vh;line-height:1.4;color:var(--suave);max-width:32em}
 .der{display:flex;flex-direction:column;min-width:0;min-height:0}
-section+section{border-top:1px solid var(--linea);margin-top:2.2vh;padding-top:2.2vh}
+section+section{border-top:1px solid var(--linea);margin-top:1.8vh;padding-top:1.8vh}
 h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 .ahora{display:flex;align-items:center}
 .ahora svg{width:12vh;height:12vh;color:var(--ambar);margin-right:2vw;flex:none}
@@ -43,10 +43,10 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 #horaFoto{position:absolute;left:4vw;bottom:4vh;font-size:12vh;line-height:1;font-weight:300;font-variant-numeric:tabular-nums;text-shadow:0 0 .12em rgba(0,0,0,.9),0 0 .4em rgba(0,0,0,.7)}
 .tareas{flex:1;min-height:0;overflow:hidden}
 #lista{list-style:none;padding:0}
-#lista li{display:flex;align-items:center;min-height:5.8vh;font-size:3.4vh}
+#lista li{display:flex;align-items:center;min-height:5.2vh;font-size:3.4vh}
 #lista li::before{content:"";flex:none;width:1.4vh;height:1.4vh;background:var(--menta);border-radius:50%;margin-right:1.3vw}
 #avisoDatos{font-size:2.3vh;color:var(--ambar)}
-#cumple{font-size:3.4vh}
+#cumple p{font-size:3.1vh;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){
  html,body{overflow:auto}
  #panel{display:block;height:auto;padding:24px 20px 72px}
@@ -71,7 +71,7 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
       <p id="extra"></p><p id="estado"></p>
     </section>
     <section class="tareas"><h2 id="tituloTareas">Pendientes</h2><ul id="lista"></ul><p id="avisoDatos"></p></section>
-    <section id="secCumple"><h2>Próximo cumpleaños</h2><p id="cumple"></p></section>
+    <section id="secCumple"><h2 id="tituloCumple"></h2><div id="cumple"></div></section>
   </div>
 </main>
 <div id="foto" aria-hidden="true"><img id="fondoFoto" alt=""><img id="laFoto" alt=""><div id="horaFoto"></div></div>
@@ -145,17 +145,23 @@ function clima(){
 }
 
 function listas(){
- $('tituloTareas').textContent=cfg.ejemplo?'Pendientes (de ejemplo)':'Pendientes';
+ var total=cfg.tareas.length;$('tituloTareas').textContent=cfg.ejemplo?'Pendientes (de ejemplo)':total>4?'Pendientes (4 de '+total+')':'Pendientes';
  var u=$('lista');u.textContent='';
  cfg.tareas.slice(0,4).forEach(function(t){var li=document.createElement('li');li.textContent=t;u.appendChild(li)});
  if(!cfg.tareas.length)u.textContent='Nada pendiente.';
- var h=new Date();h.setHours(0,0,0,0);var p=null;
- cfg.cumple.forEach(function(c){
+ var h=new Date();h.setHours(0,0,0,0);
+ var ps=cfg.cumple.map(function(c){
   var f=new Date(h.getFullYear(),c.m-1,c.d);if(f<h)f=new Date(h.getFullYear()+1,c.m-1,c.d);
-  var n=Math.round((f-h)/864e5);if(!p||n<p.n)p={n:n,c:c,f:f};
+  return{n:Math.round((f-h)/864e5),c:c,f:f};
+ }).sort(function(a,b){return a.n-b.n}).slice(0,total>3?2:3);
+ $('secCumple').style.display=ps.length?'':'none';
+ $('tituloCumple').textContent=ps.length>1?'Próximos cumpleaños':'Próximo cumpleaños';
+ $('cumple').textContent='';
+ ps.forEach(function(p){
+  var e=document.createElement('p');
+  e.textContent=p.c.t+', '+(p.n===0?'¡es hoy!':p.n===1?'mañana':'en '+p.n+' días ('+p.f.toLocaleDateString('es-CL',{day:'numeric',month:'long'})+')');
+  $('cumple').appendChild(e);
  });
- $('secCumple').style.display=p?'':'none';
- if(p)$('cumple').textContent=p.c.t+', '+(p.n===0?'¡es hoy!':p.n===1?'mañana':'en '+p.n+' días ('+p.f.toLocaleDateString('es-CL',{day:'numeric',month:'long'})+')');
 }
 
 function aplicar(j){
@@ -219,7 +225,7 @@ function renovar(){fetch('index.html?t='+Date.now(),{cache:'no-store'}).then(fun
 
 try{var v=JSON.parse(localStorage.getItem(CLAVE+(llave?'_privado':'')));if(v)(llave?aplicarPrivado:aplicar)(v)}catch(e){}
 reloj();clima();datos();feriados();
-setInterval(reloj,1000);setInterval(clima,9e5);setInterval(datos,15e4);setInterval(feriados,432e5);setInterval(pasarFoto,6e4);setInterval(renovar,216e5);
+setInterval(reloj,1000);setInterval(clima,9e5);setInterval(datos,9e4);setInterval(feriados,432e5);setInterval(pasarFoto,6e4);setInterval(renovar,216e5);
 })();
 </script>
 </body>
