@@ -11,7 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash android/armar.sh
+      - name: Armar
+        shell: bash
+        run: |
+          # Si falla, deja el final del registro como aviso visible en la página del repositorio.
+          bash android/armar.sh 2>&1 | tee registro.txt || { echo "::error::$(tail -25 registro.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
         env:
           VERSION: ${{ github.run_number }}
       - run: gh release create "app-$VERSION" android/salida/casa.apk --target "$GITHUB_SHA" --title "Casa 1.$VERSION" --notes "App para el Portal de la casa. Instalar casa.apk." --latest

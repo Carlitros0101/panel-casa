@@ -102,7 +102,7 @@ public class Principal extends Activity {
     }
 
     /** Lo que las páginas pueden pedirle a Android. */
-    private class Puente {
+    public class Puente {
         @JavascriptInterface
         public void programar(int id, String fin, String nombre) {
             PendingIntent ver = PendingIntent.getActivity(Principal.this, 0, Alarma.cocina(Principal.this), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
