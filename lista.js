@@ -5,7 +5,7 @@
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], ORDEN = [1, 2, 3, 4, 5, 6, 0];
   var MAX_FOTOS = 60;
   var token = localStorage.getItem('casa_token'), llave = localStorage.getItem('casa_llave');
-  var doc = { tareas: [], cumple: [], fotos: [], repetidas: [], recado: null }, cola = Promise.resolve(), enCola = 0, vistas = {}, subiendo = false;
+  var doc = { tareas: [], cumple: [], fotos: [], repetidas: [], compras: [], recado: null }, cola = Promise.resolve(), enCola = 0, vistas = {}, subiendo = false;
 
   function id() {
     return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -51,6 +51,21 @@
     b.type = 'button'; b.textContent = texto; b.setAttribute('aria-label', texto + ' ' + nombre); b.onclick = fn;
     return b;
   }
+  // Dibuja una lista con casillas; "campo" es tareas o compras.
+  function casillas(u, campo) {
+    doc[campo].forEach(function (t) {
+      var li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input');
+      li.className = t.h ? 'hecha' : ''; c.type = 'checkbox'; c.checked = !!t.h;
+      c.onchange = function () { var v = c.checked; cambiar(function (d) { d[campo].forEach(function (x) { if (x.id === t.id) x.h = v; }); }); };
+      l.appendChild(c); l.appendChild(document.createTextNode(t.t)); li.appendChild(l);
+      var q = boton('Quitar', t.t, function () { cambiar(function (d) { d[campo] = d[campo].filter(function (x) { return x.id !== t.id; }); }); });
+      q.className = 'quitar'; li.appendChild(q); u.appendChild(li);
+    });
+  }
+  function quitarHechos(campo) {
+    var ids = doc[campo].filter(function (t) { return t.h; }).map(function (t) { return t.id; });
+    cambiar(function (d) { d[campo] = d[campo].filter(function (t) { return ids.indexOf(t.id) < 0; }); });
+  }
   function pintar() {
     var u = $('tareas'), dia = Casa.hoy(), delDia = Casa.tocanHoy(doc); u.textContent = '';
     delDia.forEach(function (t) {
@@ -60,16 +75,12 @@
       c.onchange = function () { var v = c.checked ? dia : null; cambiar(function (d) { d.repetidas.forEach(function (x) { if (x.id === t.id) x.hecha = v; }); }); };
       l.appendChild(c); l.appendChild(document.createTextNode(t.t)); s.textContent = 'Se repite'; li.appendChild(l); li.appendChild(s); u.appendChild(li);
     });
-    doc.tareas.forEach(function (t) {
-      var li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input');
-      li.className = t.h ? 'hecha' : ''; c.type = 'checkbox'; c.checked = !!t.h;
-      c.onchange = function () { var v = c.checked; cambiar(function (d) { d.tareas.forEach(function (x) { if (x.id === t.id) x.h = v; }); }); };
-      l.appendChild(c); l.appendChild(document.createTextNode(t.t)); li.appendChild(l);
-      var q = boton('Quitar', t.t, function () { cambiar(function (d) { d.tareas = d.tareas.filter(function (x) { return x.id !== t.id; }); }); });
-      q.className = 'quitar'; li.appendChild(q); u.appendChild(li);
-    });
+    casillas(u, 'tareas');
     $('sinTareas').hidden = doc.tareas.length + delDia.length > 0;
     $('limpiar').hidden = !doc.tareas.some(function (t) { return t.h; });
+    $('compras').textContent = ''; casillas($('compras'), 'compras');
+    $('sinCompras').hidden = doc.compras.length > 0;
+    $('limpiarCompras').hidden = !doc.compras.some(function (t) { return t.h; });
 
     var rec = Casa.recadoVigente(doc);
     $('hayRecado').hidden = !rec;
@@ -173,9 +184,15 @@
     var n = { id: id(), t: t }; $('tarea').value = '';
     cambiar(function (d) { if (!d.tareas.some(function (x) { return x.id === n.id; })) d.tareas.push({ id: n.id, t: n.t }); });
   };
-  $('limpiar').onclick = function () {
-    var ids = doc.tareas.filter(function (t) { return t.h; }).map(function (t) { return t.id; });
-    cambiar(function (d) { d.tareas = d.tareas.filter(function (t) { return ids.indexOf(t.id) < 0; }); });
+  $('limpiar').onclick = function () { quitarHechos('tareas'); };
+  $('limpiarCompras').onclick = function () { quitarHechos('compras'); };
+  $('fCompra').onsubmit = function (e) {
+    e.preventDefault();
+    // Separa por comas, salvo en números como 1,5.
+    var ns = $('compra').value.split(/,(?!\d)/).map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) { return { id: id(), t: t }; });
+    if (!ns.length) return;
+    $('compra').value = '';
+    cambiar(function (d) { ns.forEach(function (n) { if (!d.compras.some(function (x) { return x.id === n.id; })) d.compras.push({ id: n.id, t: n.t }); }); });
   };
   $('fRecado').onsubmit = function (e) {
     e.preventDefault(); var t = $('recado').value.trim(), v = $('duracion').value, hasta = null; if (!t) return;
@@ -228,7 +245,7 @@
       } else {
         var sha = await Casa.existeLista(t);
         if (sha && !confirm('Ya existe una lista y este celular no tiene su llave. Para usarla, cancela y abre el enlace del otro celular. ¿Prefieres reemplazarla por una vacía?')) { estado(''); return; }
-        var k = Casa.nuevaLlave(), nuevo = { tareas: [], cumple: [], fotos: [], repetidas: [], recado: null };
+        var k = Casa.nuevaLlave(), nuevo = { tareas: [], cumple: [], fotos: [], repetidas: [], compras: [], recado: null };
         // La llave se guarda antes de subir, para no perderla si se corta la conexión.
         localStorage.setItem('casa_llave', k);
         try { await Casa.guardarLista(k, t, nuevo, sha); } catch (x) { localStorage.removeItem('casa_llave'); throw x; }
@@ -246,7 +263,7 @@
   // No recarga si hay algo a medio escribir o guardar.
   function version() {
     Casa.revisarVersion(function () {
-      return !subiendo && !enCola && !['token', 'recado', 'tarea', 'repetida', 'cNombre'].some(function (c) { return $(c).value; });
+      return !subiendo && !enCola && !['token', 'recado', 'tarea', 'compra', 'repetida', 'cNombre'].some(function (c) { return $(c).value; });
     });
   }
 

@@ -4,7 +4,7 @@
 window.Casa = (function () {
   'use strict';
   // Al publicar una versión nueva: subir este número, version.json y los ?v= de los HTML.
-  var VERSION = 8;
+  var VERSION = 9;
   var REPO = 'Carlitros0101/panel-casa', RAMA = 'datos', LISTA = 'lista.bin';
   var local = location.hostname === 'localhost';
   var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/';
@@ -77,7 +77,7 @@ window.Casa = (function () {
     d = d || {};
     // Conserva los campos que esta versión no conozca.
     var r = Object.assign({}, d);
-    ['tareas', 'cumple', 'fotos', 'repetidas'].forEach(function (c) { if (!Array.isArray(r[c])) r[c] = []; });
+    ['tareas', 'cumple', 'fotos', 'repetidas', 'compras'].forEach(function (c) { if (!Array.isArray(r[c])) r[c] = []; });
     if (!r.recado || typeof r.recado.t !== 'string') r.recado = null;
     return r;
   }

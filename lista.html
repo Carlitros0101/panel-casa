@@ -96,6 +96,13 @@ summary{cursor:pointer;padding:12px 0;font-size:19px;font-weight:600}
       <button id="limpiar" style="margin-top:12px">Quitar los hechos</button>
     </section>
     <section>
+      <h2>Compras</h2>
+      <form class="fila" id="fCompra"><input id="compra" aria-label="Agregar a las compras" placeholder="Ej.: pan, leche, huevos" maxlength="200" autocomplete="off" required><button class="si">Agregar</button></form>
+      <ul id="compras"></ul>
+      <p class="suave" id="sinCompras">Nada por comprar. Puedes agregar varias cosas separadas por comas.</p>
+      <button id="limpiarCompras" type="button" style="margin-top:12px">Quitar lo comprado</button>
+    </section>
+    <section>
       <h2>Se repiten</h2>
       <p class="suave">Aparecen solos entre los pendientes los días que elijas.</p>
       <form id="fRepetida">
@@ -132,7 +139,7 @@ summary{cursor:pointer;padding:12px 0;font-size:19px;font-weight:600}
   </div>
 </main>
 <div id="estado" role="status" hidden></div>
-<script src="comun.js?v=8"></script>
-<script src="lista.js?v=8"></script>
+<script src="comun.js?v=9"></script>
+<script src="lista.js?v=9"></script>
 </body>
 </html>
