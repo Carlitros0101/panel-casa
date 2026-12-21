@@ -2,12 +2,13 @@
 # Arma casa.apk con las herramientas de Android, sin Gradle ni librerías externas.
 set -euo pipefail
 cd "$(dirname "$0")"
-BT=$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | grep -v -- - | sort -V | tail -1)
+BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)"
 JAR=$(ls "$ANDROID_HOME"/platforms/android-3[0-9]/android.jar | sort -V | tail -1)
+echo "Herramientas: $BT, $JAR"
 rm -rf salida; mkdir -p salida/gen salida/clases salida/dex res/raw
 python3 alarma.py res/raw/alarma.wav
 "$BT/aapt2" compile --dir res -o salida/res.zip
-"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --java salida/gen -0 wav \
+"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --java salida/gen -0 .wav \
   --min-sdk-version 24 --target-sdk-version 29 --version-code "${VERSION:-1}" --version-name "1.${VERSION:-1}" \
   -o salida/base.apk salida/res.zip
 javac -encoding UTF-8 -Xlint:-options -source 8 -target 8 -bootclasspath "$JAR" -d salida/clases $(find src salida/gen -name '*.java')
