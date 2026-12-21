@@ -1,0 +1,20 @@
+name: Armar la app Casa
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash android/armar.sh
+        env:
+          VERSION: ${{ github.run_number }}
+      - run: gh release create "app-$VERSION" android/salida/casa.apk --target "$GITHUB_SHA" --title "Casa 1.$VERSION" --notes "App para el Portal de la casa. Instalar casa.apk." --latest
+        env:
+          VERSION: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}

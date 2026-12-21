@@ -4,7 +4,7 @@
 window.Casa = (function () {
   'use strict';
   // Al publicar una versión nueva: subir este número, version.json y los ?v= de los HTML.
-  var VERSION = 10;
+  var VERSION = 11;
   var REPO = 'Carlitros0101/panel-casa', RAMA = 'datos', LISTA = 'lista.bin';
   var local = location.hostname === 'localhost';
   var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/';
@@ -113,6 +113,16 @@ window.Casa = (function () {
     var c = await cifrar(k, LISTA, new TextEncoder().encode(JSON.stringify(ordenar(doc))));
     return subir(token, LISTA, new TextEncoder().encode(aBase64(c)), sha);
   }
+  // Aplica "fn" sobre la versión más reciente y reintenta si otro equipo guardó al mismo tiempo.
+  async function cambiarLista(k, token, fn) {
+    for (var i = 0; ; i++) {
+      var r = await leerLista(k, token);
+      fn(r.doc);
+      try { await guardarLista(k, token, r.doc, r.sha); return r.doc; } catch (e) {
+        if ((e.estado !== 409 && e.estado !== 422) || i >= 4) throw e;
+      }
+    }
+  }
   function rutaFoto(id) { return 'fotos/' + id + '.bin'; }
   async function leerFoto(k, id) {
     if (!/^[a-z0-9]{8,40}$/.test(id)) throw new Error('Foto no válida');
@@ -156,7 +166,7 @@ window.Casa = (function () {
   return {
     hoy: hoy, tocanHoy: tocanHoy, recadoVigente: recadoVigente, revisarVersion: revisarVersion,
     nuevaLlave: nuevaLlave, llaveValida: llaveValida, llaveDeDireccion: llaveDeDireccion,
-    leerLista: leerLista, guardarLista: guardarLista, existeLista: existeLista, idsSubidos: idsSubidos,
+    leerLista: leerLista, guardarLista: guardarLista, cambiarLista: cambiarLista, existeLista: existeLista, idsSubidos: idsSubidos,
     leerFoto: leerFoto, guardarFoto: guardarFoto,
     borrarFoto: function (token, id) { return borrar(token, rutaFoto(id)); }
   };

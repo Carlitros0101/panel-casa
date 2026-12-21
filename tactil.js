@@ -28,16 +28,8 @@
   function cambiar(fn) {
     fn(doc); pintar(); enCola++; estado('Guardando…');
     cola = cola.then(async function () {
-      for (var i = 0; ; i++) {
-        var r = await Casa.leerLista(llave, token);
-        fn(r.doc);
-        try { await Casa.guardarLista(llave, token, r.doc, r.sha); } catch (e) {
-          if ((e.estado === 409 || e.estado === 422) && i < 4) continue;
-          throw e;
-        }
-        if (enCola === 1) { doc = r.doc; pintar(); }
-        break;
-      }
+      var d = await Casa.cambiarLista(llave, token, fn);
+      if (enCola === 1) { doc = d; pintar(); }
     }).then(function () { enCola--; if (!enCola) estado('Guardado'); }, async function (e) {
       enCola--; estado(explicar(e), true);
       try { var r = await Casa.leerLista(llave, token); if (!enCola) { doc = r.doc; pintar(); } } catch (x) { /* se mantiene lo que hay */ }

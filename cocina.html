@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1430">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Cocina</title>
+<link rel="stylesheet" href="casa.css?v=11">
+<style>
+#cocina{display:grid;grid-template-columns:1fr 1fr;grid-column-gap:40px;align-items:start}
+#comidas,#minutos{margin:0 -10px 18px 0}
+#comidas button,#minutos button{margin:0 10px 10px 0}
+#minutos button{min-width:92px}
+.reloj{border:1px solid var(--linea);border-radius:18px;background:var(--caja);padding:18px 22px;margin-bottom:14px}
+.reloj h3{font-size:24px;font-weight:500;overflow-wrap:anywhere}
+.reloj .tiempo{font-size:76px;line-height:1.15;font-weight:300;font-variant-numeric:tabular-nums}
+.reloj .botones{display:flex;margin-top:8px}
+.reloj .botones button{margin-right:10px;padding:10px 18px}
+.reloj.listo{background:var(--sol);border-color:var(--sol);color:#1d2238}
+.reloj.listo button{background:#1d2238;border-color:#1d2238;color:#fff}
+#ajuste{display:flex;align-items:center;margin-bottom:14px}
+#ajuste button{min-width:64px;font-size:30px;padding:0}
+#ajuste output{flex:1;text-align:center;font-size:30px;font-variant-numeric:tabular-nums}
+@media(max-width:760px),(orientation:portrait){#cocina{display:block}#cocina section{margin-bottom:36px}}
+</style>
+</head>
+<body>
+<header><nav aria-label="Secciones"><a href="tactil.html">Lista</a><a href="cocina.html" aria-current="page">Cocina</a><a href="pizarra.html">Pizarra</a></nav><div id="hora"></div></header>
+<main id="cocina">
+  <section>
+    <h2>Preparaciones</h2>
+    <div id="comidas"></div>
+    <h2>Minutos</h2>
+    <div id="minutos"></div>
+    <h2>Otro tiempo</h2>
+    <div id="ajuste"><button type="button" id="menos" aria-label="Un minuto menos">−</button><output id="cuanto"></output><button type="button" id="mas" aria-label="Un minuto más">+</button></div>
+    <button class="si" type="button" id="partir">Iniciar</button>
+  </section>
+  <section>
+    <h2>En marcha</h2>
+    <p class="nada" id="sinRelojes">Toca una preparación o un tiempo para empezar. Puedes tener varios a la vez.</p>
+    <div id="relojes"></div>
+  </section>
+</main>
+<div id="estado" role="status" hidden></div>
+<script src="comun.js?v=11"></script>
+<script src="cocina.js?v=11"></script>
+</body>
+</html>

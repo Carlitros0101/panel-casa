@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1430">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Pizarra</title>
+<link rel="stylesheet" href="casa.css?v=11">
+<style>
+body{height:100vh;display:flex;flex-direction:column;padding-bottom:20px;overflow:hidden}
+header{margin-bottom:14px}
+#barra{display:flex;flex-wrap:wrap;margin-bottom:4px}
+#barra button{margin:0 10px 10px 0;padding:8px 18px;min-height:58px}
+#barra .color{width:58px;padding:0;border-radius:50%;border:3px solid transparent;background-clip:padding-box}
+#barra .color[aria-pressed=true]{border-color:#fff;background-clip:border-box;box-shadow:0 0 0 3px #0b1430 inset}
+#barra button[aria-pressed=true]:not(.color){background:#fff;color:#1d2238}
+#lienzo{flex:1;min-height:0;width:100%;border-radius:18px;background:#101a38;border:1px solid var(--linea);touch-action:none;display:block}
+</style>
+</head>
+<body>
+<header><nav aria-label="Secciones"><a href="tactil.html">Lista</a><a href="cocina.html">Cocina</a><a href="pizarra.html" aria-current="page">Pizarra</a></nav><div id="hora"></div></header>
+<div id="barra" role="group" aria-label="Herramientas">
+  <span id="colores" style="display:contents"></span>
+  <button type="button" id="grueso" aria-pressed="false">Grueso</button>
+  <button type="button" id="goma" aria-pressed="false">Goma</button>
+  <button type="button" id="deshacer">Deshacer</button>
+  <button type="button" id="borrar">Borrar todo</button>
+  <button type="button" id="mostrar" class="si">Mostrar en el panel</button>
+  <button type="button" id="ocultar" hidden>Quitar del panel</button>
+</div>
+<canvas id="lienzo" role="img" aria-label="Pizarra para dibujar"></canvas>
+<div id="estado" role="status" hidden></div>
+<script src="comun.js?v=11"></script>
+<script src="pizarra.js?v=11"></script>
+</body>
+</html>

@@ -95,7 +95,7 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
   </div>
 </main>
 <div id="foto" aria-hidden="true"><img id="fondoFoto" alt=""><img id="laFoto" alt=""><div id="horaFoto"></div><div id="recadoFoto"></div></div>
-<script src="comun.js?v=10"></script>
+<script src="comun.js?v=11"></script>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
@@ -328,13 +328,13 @@ function aplicar(j){
  }).filter(Boolean);
  listas();
 }
-var llave=Casa.llaveDeDireccion(),fotos=[],privado=null;
+var llave=Casa.llaveDeDireccion(),fotos=[],pizarra=null,privado=null;
 function recordar(j){try{localStorage.setItem(CLAVE+(llave?'_privado':''),JSON.stringify(j))}catch(e){}}
 function aplicarPrivado(d){
  var dia=Casa.hoy(),rec=Casa.recadoVigente(d);
  privado=d;cfg.ejemplo=false;cfg.tareas=Casa.tocanHoy(d).filter(function(r){return r.hecha!==dia}).map(function(r){return String(r.t)}).concat(d.tareas.filter(function(t){return!t.h}).map(function(t){return String(t.t)}));
  $('refran').hidden=!!rec;$('recado').hidden=!rec;$('recado').textContent=$('recadoFoto').textContent=rec?rec.t:'';$('recado').className=rec&&rec.t.length>60?'largo':'';
- cfg.compras=(d.compras||[]).filter(function(x){return!x.h}).length;cfg.cumple=d.cumple;fotos=d.fotos;listas();
+ cfg.compras=(d.compras||[]).filter(function(x){return!x.h}).length;cfg.cumple=d.cumple;fotos=d.fotos;pizarra=typeof d.pizarra==='string'?d.pizarra:null;listas();
 }
 function datos(){
  (llave?Casa.leerLista(llave).then(function(r){aplicarPrivado(r.doc);recordar(r.doc)}):
@@ -344,11 +344,12 @@ function datos(){
 }
 
 // Cada minuto muestra una foto a pantalla completa durante 20 segundos.
-var turno=-1,urlFoto=null;
+var turno=-1,vez=0,urlFoto=null;
 function pasarFoto(){
- if(!llave||!fotos.length)return;
- turno=(turno+1)%fotos.length;
- Casa.leerFoto(llave,fotos[turno]).then(function(b){
+ if(!llave||!fotos.length&&!pizarra)return;
+ // El dibujo de la pizarra se alterna con las fotos.
+ var cual=pizarra&&(!fotos.length||vez++%2===0)?pizarra:fotos[turno=(turno+1)%fotos.length];
+ Casa.leerFoto(llave,cual).then(function(b){
   var u=URL.createObjectURL(b),im=$('laFoto');
   im.onload=function(){
    if(urlFoto)URL.revokeObjectURL(urlFoto);urlFoto=u;
