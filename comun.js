@@ -5,7 +5,7 @@ window.Casa = (function () {
   'use strict';
   var REPO = 'Carlitros0101/panel-casa', RAMA = 'datos', LISTA = 'lista.bin';
   var local = location.hostname === 'localhost';
-  var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/contents/';
+  var API = (local ? '/api' : 'https://api.github.com') + '/repos/' + REPO + '/';
   var RAW = (local ? '/raw/' : 'https://raw.githubusercontent.com/') + REPO + '/' + RAMA + '/';
 
   // Sin esto, GitHub firma cada guardado con el correo real de la cuenta y queda público.
@@ -50,7 +50,7 @@ window.Casa = (function () {
     var h = { Accept: 'application/vnd.github+json' };
     if (token) h.Authorization = 'Bearer ' + token;
     if (cuerpo) h['Content-Type'] = 'application/json';
-    var r = await fetch(API + nombre + (metodo === 'GET' ? '?ref=' + RAMA : ''), {
+    var r = await fetch(API + 'contents/' + nombre + (metodo === 'GET' ? '?ref=' + RAMA : ''), {
       method: metodo, headers: h, cache: 'no-store', body: cuerpo ? JSON.stringify(cuerpo) : undefined
     });
     if (!r.ok) throw fallo(r.status);
@@ -75,6 +75,19 @@ window.Casa = (function () {
     d = d || {};
     return { tareas: Array.isArray(d.tareas) ? d.tareas : [], cumple: Array.isArray(d.cumple) ? d.cumple : [], fotos: Array.isArray(d.fotos) ? d.fotos : [] };
   }
+  // GitHub puede alterar los binarios pequeños al leerlos con "contents" (los toma por texto y
+  // cambia su codificación). Por eso la lista se guarda como texto base64. Las primeras
+  // versiones eran binarias: esas se leen completas desde "git/blobs".
+  async function abrirSobre(bytes, sha, token) {
+    var t = new TextDecoder().decode(bytes);
+    if (/^[A-Za-z0-9+\/=\s]+$/.test(t)) return deBase64(t);
+    if (!sha) return bytes;
+    var h = { Accept: 'application/vnd.github+json' };
+    if (token) h.Authorization = 'Bearer ' + token;
+    var r = await fetch(API + 'git/blobs/' + sha, { headers: h });
+    if (!r.ok) throw fallo(r.status);
+    return deBase64((await r.json()).content);
+  }
   // Devuelve {doc, sha}. Sin token usa la copia pública si GitHub limita las consultas.
   async function leerLista(k, token) {
     var bytes, sha = null;
@@ -85,12 +98,14 @@ window.Casa = (function () {
       if (token || (e.estado !== 403 && e.estado !== 429)) throw e;
       bytes = await crudo(LISTA);
     }
+    bytes = await abrirSobre(bytes, sha, token);
     var claro;
     try { claro = await descifrar(k, LISTA, bytes); } catch (e) { var x = new Error('La llave no corresponde a esta lista'); x.llave = true; throw x; }
     return { doc: ordenar(JSON.parse(new TextDecoder().decode(claro))), sha: sha };
   }
   async function guardarLista(k, token, doc, sha) {
-    return subir(token, LISTA, await cifrar(k, LISTA, new TextEncoder().encode(JSON.stringify(ordenar(doc)))), sha);
+    var c = await cifrar(k, LISTA, new TextEncoder().encode(JSON.stringify(ordenar(doc))));
+    return subir(token, LISTA, new TextEncoder().encode(aBase64(c)), sha);
   }
   function rutaFoto(id) { return 'fotos/' + id + '.bin'; }
   async function leerFoto(k, id) {
