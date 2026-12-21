@@ -8,14 +8,22 @@
 <title>Panel de la casa</title>
 <style>
 /* Compatible con WebView antiguos: sin gap en flex, clamp ni inset. */
-:root{--fondo:#07080c;--texto:#f3efe8;--suave:#a3a4b0;--linea:#262833;--coral:#ff6f59;--menta:#6fe3c4;--ambar:#ffc66b}
+:root{--fondo:#0b1430;--texto:#fff;--suave:#dde6f0;--linea:rgba(255,255,255,.28);--sol:#ffd98a}
+/* Cielo según la hora: arriba, horizonte, cordillera y cerros. */
+body{--c1:#0b1430;--c2:#24345f;--m1:#1a2748;--m2:#0c1429}
+body.amanecer{--c1:#2b3566;--c2:#a3546a;--m1:#4a3558;--m2:#251f3d}
+body.dia{--c1:#17558f;--c2:#2a75a8;--m1:#1d5680;--m2:#123a54}
+body.gris{--c1:#3a4c5e;--c2:#586e80;--m1:#41566a;--m2:#26364a}
+body.atardecer{--c1:#3a2a5e;--c2:#ad523f;--m1:#57304f;--m2:#2a1b36}
+#cieloFondo{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(var(--c1),var(--c2) 78%)}
+#cieloFondo svg{position:absolute;left:0;bottom:0;width:100%;height:42%;display:block}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--fondo);color:var(--texto);font-family:Roboto,"Segoe UI",system-ui,sans-serif;overflow:hidden}
-#panel{height:100vh;padding:5vh 4vw;display:grid;grid-template-columns:57fr 43fr;grid-column-gap:4vw;transition:transform 2s,opacity 2s}
-#panel.noche{opacity:.65}
+#panel{position:relative;height:100vh;padding:5vh 4vw;display:grid;grid-template-columns:57fr 43fr;grid-column-gap:4vw;transition:transform 2s,opacity 2s}
+#panel.noche{opacity:.78}
 .izq{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
 #saludo{font-size:3.4vh;color:var(--suave)}
-#hora{font-size:18.5vw;line-height:1;font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#ffe9e4;text-shadow:0 0 .03em #fff,0 0 .1em var(--coral),0 0 .3em rgba(255,111,89,.6);margin-left:-.04em;white-space:nowrap}
+#hora{font-size:18.5vw;line-height:1;font-weight:300;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em;white-space:nowrap}
 #fecha{font-size:5vh;font-weight:300;margin-top:1vh}
 #fecha::first-letter{text-transform:uppercase}
 #refran{font-size:3.4vh;line-height:1.4;color:var(--suave);max-width:32em}
@@ -23,20 +31,20 @@ html,body{height:100%;background:var(--fondo);color:var(--texto);font-family:Rob
 section+section{border-top:1px solid var(--linea);margin-top:1.8vh;padding-top:1.8vh}
 h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 .ahora{display:flex;align-items:center}
-.ahora svg{width:12vh;height:12vh;color:var(--ambar);margin-right:2vw;flex:none}
+.ahora svg{width:12vh;height:12vh;color:var(--sol);margin-right:2vw;flex:none}
 #temp{font-size:11vh;font-weight:200;line-height:1;margin-right:1.6vw}
 #cielo{font-size:3.3vh;line-height:1.35}
 #cielo small{display:block;font-size:2.7vh;color:var(--suave)}
 #dias{display:grid;grid-template-columns:repeat(4,1fr);margin-top:1.8vh}
 #dias div{font-size:2.8vh}
 #dias span{display:block;color:var(--suave)}
-#dias svg{width:5vh;height:5vh;color:var(--menta);margin:.2vh 0;display:block}
+#dias svg{width:5vh;height:5vh;color:var(--texto);margin:.2vh 0;display:block}
 #dias i{font-style:normal;color:var(--suave)}
 #extra{font-size:2.7vh;margin-top:1.2vh}
 #estado{font-size:2vh;color:var(--suave);margin-top:.4vh}
-#feriado{font-size:3.4vh;color:var(--menta);margin-top:1.4vh}
-#alertas p{font-size:3.1vh;line-height:1.4;color:var(--ambar);margin-top:.8vh}
-#recado{font-size:5.4vh;line-height:1.25;color:var(--texto);border-left:.7vh solid var(--coral);padding-left:1.6vw;overflow-wrap:anywhere}
+#feriado{font-size:3.4vh;color:var(--suave);margin-top:1.4vh}
+#alertas p{font-size:3.1vh;line-height:1.4;color:var(--sol);margin-top:.8vh}
+#recado{font-size:5.4vh;line-height:1.25;color:var(--texto);border-left:.7vh solid var(--sol);padding-left:1.6vw;overflow-wrap:anywhere}
 #recado.largo{font-size:4vh}
 #recadoFoto{position:absolute;right:4vw;bottom:4vh;max-width:50vw;font-size:4vh;line-height:1.25;text-align:right;overflow-wrap:anywhere;text-shadow:0 0 .2em #000,0 0 .6em rgba(0,0,0,.9)}
 #foto{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;background:var(--fondo);opacity:0;transition:opacity 1.5s;pointer-events:none}
@@ -48,8 +56,8 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 .tareas{flex:1;min-height:0;overflow:hidden}
 #lista{list-style:none;padding:0}
 #lista li{display:flex;align-items:center;min-height:5.2vh;font-size:3.4vh}
-#lista li::before{content:"";flex:none;width:1.4vh;height:1.4vh;background:var(--menta);border-radius:50%;margin-right:1.3vw}
-#avisoDatos{font-size:2.3vh;color:var(--ambar)}
+#lista li::before{content:"";flex:none;width:1.4vh;height:1.4vh;background:var(--sol);border-radius:50%;margin-right:1.3vw}
+#avisoDatos{font-size:2.3vh;color:var(--sol)}
 #cumple p{font-size:3.1vh;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){
  html,body{overflow:auto}
@@ -61,6 +69,7 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
 </style>
 </head>
 <body>
+<div id="cieloFondo" aria-hidden="true"><svg viewBox="0 0 1280 336" preserveAspectRatio="none"><path fill="var(--m1)" d="M0 176L70 128L118 150L196 78L238 108L300 46L352 96L398 70L470 138L540 92L596 124L668 40L716 84L762 58L846 132L910 88L968 118L1046 34L1100 82L1150 60L1216 118L1280 92V336H0z"/><path fill="var(--m2)" d="M0 238C110 196 190 214 300 230S500 178 640 208S860 252 980 214S1190 188 1280 216V336H0z"/></svg></div>
 <main id="panel">
   <div class="izq">
     <p id="saludo"></p>
@@ -79,7 +88,7 @@ h2{font-size:2.7vh;font-weight:500;color:var(--suave);margin-bottom:1.4vh}
   </div>
 </main>
 <div id="foto" aria-hidden="true"><img id="fondoFoto" alt=""><img id="laFoto" alt=""><div id="horaFoto"></div><div id="recadoFoto"></div></div>
-<script src="comun.js?v=7"></script>
+<script src="comun.js?v=8"></script>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
@@ -104,14 +113,20 @@ function cielo(c){
  if(c<=77)return['Nieve','nieve'];if(c<=82)return['Chubascos','lluvia'];if(c<=86)return['Nieve','nieve'];return['Tormenta','rayo'];
 }
 
-var zona=null;
+var zona=null,ultimo=null;
+// Color del cielo según la salida y puesta del sol, y si está nublado.
+function pintarCielo(m){
+ var min=function(x){return+x.slice(11,13)*60+ +x.slice(14,16)},s=390,p=1230,c=0;
+ if(ultimo){s=min(ultimo.daily.sunrise[0]);p=min(ultimo.daily.sunset[0]);c=ultimo.current.weather_code}
+ document.body.className=m<s-40||m>p+40?'':m<s+50?'amanecer':m>p-50?'atardecer':c>=3?'gris':'dia';
+}
 function reloj(){
  var a=new Date(),o={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},f={weekday:'long',day:'numeric',month:'long'};
  if(zona){o.timeZone=zona;f.timeZone=zona}
  var h=a.toLocaleTimeString('es-CL',o),n=parseInt(h,10);
  $('hora').textContent=h;$('horaFoto').textContent=h;$('fecha').textContent=a.toLocaleDateString('es-CL',f);
  $('saludo').textContent=n>=6&&n<12?'Buenos días':n>=12&&n<20?'Buenas tardes':'Buenas noches';
- $('panel').className=(n>=22||n<7)?'noche':'';
+ $('panel').className=(n>=22||n<7)?'noche':'';pintarCielo(n*60+ +h.slice(3,5));
  var dia=Math.floor((a-new Date(a.getFullYear(),0,0))/864e5);
  $('refran').textContent=REFRANES[dia%REFRANES.length];
  // Desplaza todo unos píxeles cada minuto para cuidar la pantalla.
@@ -131,7 +146,7 @@ function alertas(y,hora){
  return r.slice(0,2);
 }
 function pintarClima(d,cuando,viejo){
- zona=d.timezone||zona;var c=cielo(d.current.weather_code),i=c[1];
+ zona=d.timezone||zona;ultimo=d;var c=cielo(d.current.weather_code),i=c[1];
  if(i==='sol'&&!d.current.is_day)i='luna';
  $('icono').innerHTML=IC[i];$('temp').textContent=Math.round(d.current.temperature_2m)+'°';
  $('cielo').textContent=c[0];var s=document.createElement('small');
